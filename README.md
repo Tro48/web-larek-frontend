@@ -54,7 +54,7 @@ yarn build
 Базовые компоненты расположены в `src/components/base/`
 
 ---
-#### `Api`
+### `Api`
 
 Компонент для запросов на сервер  
 
@@ -68,7 +68,7 @@ yarn build
   - `protected handleResponse(response: Response): Promise<object>` - обработка ответа сервера. Метод приватный
 
 ---
-#### `EventEmitter`
+### `EventEmitter`
 
 Брокер событий в классическом исполнении. Служит механизмом связи между компонентами приложения. Он используется в презентере для обработки пользовательских действий и координации логики, а также в модели и представлении для генерации и реакции на события.
 Имплементирует интерфейс `IEvents`.
@@ -80,6 +80,321 @@ yarn build
 - `onAll(callback: (event: EmitterEvent) => void)` — Слушать все события
 - `offAll()` — Сбросить все обработчики
 - `trigger<T extends object>(eventName: string, context?: Partial<T>)` — Сделать коллбек триггер, генерирующий событие при вызове
+
+---
+### `Component`
+
+Абстрактный базовый компонент.
+
+#### Конструктор:
+Принимает контейнер DOM элемента для дальнейшей работы с ним
+```
+protected constructor(protected readonly container: HTMLElement) {}
+```
+#### Методы:
+- `toggleClass(element: HTMLElement, className: string, force?: boolean)` — Переключить класс
+- `protected setText(element: HTMLElement, value: unknown)` — Установить текстовое содержимое
+- `protected setDisabled(element: HTMLElement, state: boolean)` — Сменить статус блокировки
+- `protected setHidden(element: HTMLElement)` — Скрыть элемент
+- `protected setVisible(element: HTMLElement)` — Показать элемент
+- `protected setImage(element: HTMLImageElement, src: string, alt?: string)` — Установить изображение с алтернативным текстом
+- `render(data?: Partial<T>): HTMLElement` — Вернуть корневой DOM-элемент
+
+---
+
+### `Model`
+Абстрактная модель для описания модели данных
+
+#### Конструктор:
+Принимает объект с данными и экземпляр класса `EventEmitter`
+```
+constructor(data: Partial<T>, protected events: IEvents) {
+        Object.assign(this, data);
+    }
+```
+
+#### Методы:
+- `emit<T extends object>(eventName: string, data?: T)` — Сообщить всем что модель поменялась
+
+
+## Слой данных
+
+Компоненты слоя данных расположены в: `src/components/model/`
+
+---
+
+### `ApiProducts`:
+
+Компонент для получения информации о товаре с сервера и отправки запроса на покупку.  
+Наследуется от компонента `Api`.  
+Имплементирует интерфейс `IApiProducts`
+
+#### Поля класса: 
+Все поля защищены и используются только для внутренней реализации методов
+```
+protected _cdnUrl: string = CDN_URL // адрес для загрузки картинок товара
+protected _productUrl: string = '/product/' // адрес для получения товаров с api
+protected _orderUrl: string = '/order' // адрес для отправки покупки
+```
+
+#### Конструктор:
+
+- `baseUrl: string` — URL сервера
+
+#### Методы класса:
+
+Все методы возвращают промис.
+
+- `getListProducts(): Promise<ProductItem[]>` — Метод возвращает список товаров
+- `getProductItem(id: string): Promise<ProductItem>` — Метод возвращает конкретный товар по id
+- `postOrder(data: Order): Promise<OrderResponse>` — Метод отправляет запрос на покупку.  
+В случае удачного запроса возвращает id и сумму покупки, иначе ошибку с подробным описанием.
+
+---
+
+### `ModelData`:
+
+Модуль для работы с данными. Содержит в себе список товаров и данные заказа. Производит необходимые вычисления с помощью методов. \
+Имплементирует интерфейс `IModelData`
+
+#### Поля класса: 
+
+Все поля защищены и используются только для внутренней реализации методов
+
+```
+protected _productsList: ProductItem[] // содержит список товаров
+protected _order: Order // содержит данные заказа
+```
+#### Конструктор:
+Принимает объект с данными и экземпляр класса `eventEmitter`
+```
+constructor(data:Partial<IModelData>,eventEmitter:IEvents){
+        super(data,eventEmitter)
+    }
+```
+
+
+#### Методы класса:
+
+ - `set productsList(products:ProductItem[])` — сеттер для сохранения списка товаров в поле `_productsList`
+ - `get productsList():ProductItem[]` — геттер для получения списка товаров из поля `_productsList`
+ - `set order(order:Order)` — сеттер для сохранения данных заказа в поле `_order`
+ - `get order():Order` — геттер для получения данных заказа из поля `_order`
+ - `getProduct(id:string):ProductItem` — метод для получения конкретного товара по id
+ - `removeProductInBasket(id:string):void` — удаление товара из корзины по id
+ - `setPaymentData(payment:string, address: string):void` — добавление данных оплаты и адреса доставки в заказ
+ - `setOrderFormData(email:string, phone:string):void` — добавление данных клиента в заказ
+ - `validPaymentForm():boolean` — валидация формы способа оплаты
+ - `validOrderForm():boolean` — валидация формы данных клиента
+ - `clearOrder():void` — очистка корзины от всех товаров
+ - `calculateTotal():number` — подсчёт общей суммы заказа
+
+
+## Слой представления
+
+Компоненты слоя представления расположены в: `src/components/view/`
+
+---
+### `Modal`
+
+Компонент модального окна с произвольным контентом, закрывается кнопкой или по клику на оверлей. Используется для карточек, корзины и форм. Наследуется от `Component`. В качестве типа данных использует интерфейс `IModalData`.
+
+#### Конструктор:
+Принимает HTMLElement DOM - дерева и экземпляр класса `eventEmitter`
+```
+constructor(container: HTMLElement, protected events: IEvents) {}
+```
+#### Методы класса:
+- `set content(count: HTMLElement)` — добавить содержимое в модальное окно
+- `open()` — открыть модалку
+- `close()` — закрыть модалку
+- `render(data: IModalData): HTMLElement` — возвращает готовый HTMLElement
+
+---
+### `Form`
+
+Компонент формы ввода с обработкой ошибок. Создаёт обработчики для событий input и submit.  \
+Наследуется от `Component`. В качестве типа данных использует интерфейс `IFormState`.
+
+#### Конструктор:
+Принимает HTML элемент формы и экземпляр класса `eventEmitter`
+```
+constructor(protected container: HTMLFormElement, protected events: IEvents)
+```
+
+#### Методы:
+- `protected onInputChange(field: keyof T, value: string)` — генерирует событие при изменении поля формы
+- `set errors(val: string)` — устанавливает текст ошибки
+- `set valid(value: boolean)` — изменяет состояние кнопки формы в зависимости от результата валидации
+- `render(state: Partial<T> & IFormState)` — возвращает HTML элемент формы
+---
+### `PageView`
+
+Компонент главной страницы. Отображает каталог товаров на странице и количество товаров в корзине.  
+Наследуется от `Component` с использованием типа данных `ProductItem`
+
+#### Поля класса: 
+
+Все поля защищены и используются только для внутренней реализации методов.
+```
+protected _pageWrapper:HTMLElement // содержит контейнер с контентом главной страницы 
+protected _headerBasket:HTMLButtonElement // содержит кнопку корзины 
+protected _headerBasketCounter:HTMLElement // содержит счётчик количества товаров в корзине
+protected _catalog:HTMLElement // содержит контейнер каталога товаров
+```
+
+#### Конструктор:
+
+```
+constructor(container:HTMLElement, eventEmiter:IEvents){
+        super(container)
+        this._pageWrapper = ensureElement<HTMLElement>('.page__wrapper')
+        this._headerBasket = ensureElement<HTMLButtonElement>('.header__basket')
+        this._headerBasketCounter = ensureElement<HTMLElement>('.header__basket-counter')
+        this._catalog = ensureElement<HTMLElement>('.gallery')
+    }
+```
+Конструктор принимает HTMLElement главной страницы и экземпляр класса `eventEmiter`.
+Далее с помощью утилиты `ensureElement` производится поиск необходимых элементов по классу и запись в соответствующие поля.
+
+#### Методы класса:
+
+- `set catalog(items: HTMLElement[]){}` — Добавляет товары в каталог
+- `set headerBasketCounter(count:number){}` — Добавляет актуальное количество товаров в счётчик корзины
+
+---
+
+### `CardView`
+Компонент карточки товара на главной странице и в модальном окне.
+Наследуется от `Component` с использованием типа данных `ProductItem`
+
+#### Поля класса: 
+
+Все поля защищены и используются только для внутренней реализации методов.
+
+ ```
+protected _cardCategory:HTMLElement // HTML элемент категории карточки товара
+protected _cardTitle:HTMLElement // HTML элемент заголовка карточки товара
+protected _cardDescription?: HTMLElement // HTML элемент описания карточки товара
+protected _cardImg:HTMLImageElement // HTML элемент картинки карточки товара
+protected _cardPrice:HTMLElement // HTML элемент цены карточки товара
+ ```
+
+ #### Конструктор:
+Конструктор принимает HTMLElement темплейта карточки товара и экземпляр класса `eventEmiter`.
+Далее с помощью утилиты `ensureElement` производится поиск необходимых элементов по классу и запись в соответствующие поля.
+```
+constructor(container:HTMLElement, eventEmiter:IEvents){
+    super(container)
+    this._cardCategory = ensureElement<HTMLElement>('.card__category')
+    this._cardTitle = ensureElement<HTMLElement>('.card__title')
+    this._cardDescription = ensureElement<HTMLElement>('.card__text')
+    this._cardImg = ensureElement<HTMLImageElement>('.card__image')
+    this._cardPrice = ensureElement<HTMLElement>('.card__price')
+}
+```
+---
+### `BasketView`
+
+Компонент корзины товаров.
+Наследуется от `Component` с использованием типа данных `Order`
+
+#### Поля класса: 
+
+Все поля защищены и используются только для внутренней реализации методов.
+
+ ```
+	protected _productList: HTMLElement // HTML элемент который содержит список товаров
+	protected _basketTotalPrice: HTMLElement // HTML элемент итоговой суммы корзины
+	protected _basketBtn: HTMLButtonElement // HTML элемент кнопки "Оформить"
+ ```
+
+ #### Конструктор:
+Конструктор принимает HTMLElement корзины и экземпляр класса `eventEmiter`.
+Далее с помощью утилиты `ensureElement` производится поиск необходимых элементов по классу и запись в соответствующие поля.
+```
+	constructor(container: HTMLElement, eventEmiter: IEvents) {
+		super(container);
+		this._productList = ensureElement<HTMLElement>('.basket__list')
+		this._basketTotalPrice = ensureElement<HTMLElement>('.basket__price')
+		this._basketBtn = ensureElement<HTMLButtonElement>('.basket__button')
+		}
+```
+
+#### Методы класса:
+- `set basketPrice(total: number) {}` — добавить общую стоимость корзины
+- `set basketList(items: HTMLElement[]) {}` — добавить список карточек товаров
+
+---
+
+### `OrderView`
+
+Компонент формы выбора способа оплаты и данных клиента.
+Наследуется от `Form` с использованием типа данных `Order`
+
+#### Поля класса: 
+
+Все поля защищены и используются только для внутренней реализации методов.
+
+ ```
+    protected _inputEmail?: HTMLInputElement // HTML элемент поля ввода email покупателя
+	protected _inputPhone?: HTMLInputElement // HTML элемент поля ввода телефона покупателя
+    protected _inputAdres?: HTMLInputElement // HTML элемент поля ввода адреса доставки покупателя
+	protected _buttonCard?: HTMLButtonElement // HTML элемент кнопки онлайн облаты
+	protected _buttonCash?: HTMLButtonElement // HTML элемент кнопки оплаты при получении
+ ```
+
+ #### Конструктор:
+Конструктор принимает HTMLElement формы и экземпляр класса `eventEmiter`.
+Далее с помощью утилиты `ensureElement` производится поиск необходимых элементов по классу и запись в соответствующие поля.
+```
+	constructor(container: HTMLFormElement, eventEmiter: IEvents) {
+		super(container, eventEmiter);
+		this._inputAdres = container.elements.namedItem('address') as HTMLInputElement
+		this._inputEmail = container.elements.namedItem('email') as HTMLInputElement
+		this._inputPhone = container.elements.namedItem('phone') as HTMLInputElement
+        this._buttonCard = container.elements.namedItem('online') as HTMLButtonElement
+		this._buttonCash = container.elements.namedItem('cash') as HTMLButtonElement
+	}
+```
+
+#### Методы класса:
+
+- `set address(val: string) {}` — добавить адрес
+- `set phone(val: string) {}` — добавить номер
+- `set email(val: string) {}` — добавить почту
+- `set activeBtn(payment: PaymentItem) {}` — добавить способ оплаты
+- `clearAllInputs() {}` — очистить все поля формы
+
+---
+
+### `SuccessView`
+
+Компонент модального окна отображающий результат удачной оплаты заказа.
+Наследуется от `Component` с использованием типа данных `Order`
+
+#### Поля класса: 
+
+Все поля защищены и используются только для внутренней реализации методов.
+
+ ```
+	protected _closeBtn: HTMLButtonElement // HTML элемент кнопки закрытия окна
+	protected _orderDescription: HTMLElement // HTML элемент с описанием списанной суммы за заказ
+ ```
+
+ #### Конструктор:
+Конструктор принимает HTMLElement млдалки и экземпляр класса `eventEmiter`.
+Далее с помощью утилиты `ensureElement` производится поиск необходимых элементов по классу и запись в соответствующие поля.
+```
+	constructor(container: HTMLElement, eventEmiter:IEvents) {
+		super(container);
+		this._closeBtn = ensureElement<HTMLButtonElement>('.order-success__close')
+		this._orderDescription = ensureElement<HTMLElement>('.order-success__description')
+	}
+```
+
+#### Методы класса:
+- `set total(total: number) {}` — добавить стоимость заказа
 
 ## Типы данных и интерфейсы
 
@@ -138,12 +453,12 @@ type Order = {
     email: string, // email покупателя
     phone: string, // номер телефона покупателя
     adress: string, // адрес покупателя
-    items: ProductItem[], // список товаров
-    total: string, // сумма к оплате
+    items: string[], // список id товаров
+    total: number, // сумма к оплате
     paymentType: PaymentType // способ оплаты
 }
 
-type PaymentType = 'money' | 'card' // наличные или карта
+type PaymentType = 'online' | 'cash' // способ оплаты
 ```
 
 ### Интерфейсы классов
@@ -156,6 +471,15 @@ interface IApi {
 	readonly baseUrl: string //Базовый адрес сервера
 	get(uri: string): Promise<object> // Получение данных с сервера. Возвращает промис
 	post(uri: string, data: object, method: ApiPostMethods): Promise<object> // Отправка данных на сервер. Возвращает промис
+}
+```
+
+#### Интерфейс `IApiProducts`:
+```
+interface IApiProducts {
+    getListProducts(): Promise<ProductItem[]> // возвращает список товаров в виде промиса
+    getProductItem(id: string): Promise<ProductItem> // возвращает товар с заданным id в виде промиса
+    postOrder(data: Order): Promise<OrderResponse> // в качестве аргумента принимает данные о покупке. Возвращает промис с результатом
 }
 ```
 
@@ -186,3 +510,34 @@ interface IEvents {
     trigger<T extends object>(event: string, context?: Partial<T>): (data: T) => void; // Создаёт коллбек при срабатывания события 
 }
 ```
+
+#### Интерфейс `IModalData`:
+
+```
+interface IModalData {
+    content: HTMLElement // В качестве контента содержит элемент DOM-дерева
+}
+```
+#### Интерфейс `IFormState`:
+```
+interface IFormState {
+    valid: boolean // содержит результат валидации в виде булево значения
+    errors: string // содержит сообщение об ошибке
+}
+```
+
+## Список событий `eventEmiter`:
+
+- `catalog:changed` — Каталог товаров обновлён
+- `catalog:click` — Клик по карточке в каталоге
+- `modal:open` — Открытие модалки
+- `modal:close` — Закрытие модалки
+- `cardButton:click` — Клик по кнопке карточки `В корзину`
+- `basket:changed` — Обновилось содержимое корзины
+- `basket:click` — Клик по корзине
+- `basketSubmit:click` — Клик по кнопке `Оформить` в корзине
+- `orderTypePyment:submit` — Клик по кнопке `Далее` в форме мыбора типа оплаты
+- `orderContacts:submit` — Клик по кнопке `Оплатить` в форме ввода контактов покупателя
+- `order:changed` — Обновились данные заказа
+- `input:error` — Обновились данные ошибок валидации в полях ввода
+---

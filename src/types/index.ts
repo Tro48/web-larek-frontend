@@ -6,7 +6,7 @@ export type ApiListResponse<Type> = {
 export type ApiPostMethods = 'POST' | 'PUT' | 'DELETE';
 
 export type ProductItem = {
-    _id: string,
+    id: string,
     category: Category,
     title: string,
     description: string,
@@ -26,20 +26,41 @@ export type ResponseError = {
 export type Order = {
     email: string,
     phone: string,
-    adress: string,
-    items: ProductItem[],
-    total: string,
-    paymentType: PaymentType
+    address: string,
+    items: string[],
+    total: number,
+    payment: PaymentType
 }
 
-type PaymentType = 'money' | 'card'
+type PaymentType = 'online' | 'cash'
 type Category = 'софт-скил' | 'другое' | 'дополнительное' | 'кнопка' | 'хард-скил'
-type ProductItemInBasket = Pick<ProductItem, 'title' | 'price' | '_id'>
+type ProductItemInBasket = Pick<ProductItem, 'title' | 'price' | 'id'>
 
 export interface IApi {
 	readonly baseUrl: string
 	get(uri: string): Promise<object>
 	post(uri: string, data: object, method: ApiPostMethods): Promise<object>
+}
+
+export interface IApiProducts {
+    getListProducts(): Promise<ProductItem[]>
+    getProductItem(id: string): Promise<ProductItem>
+    postOrder(data: Order): Promise<OrderResponse>
+}
+
+export interface IModelData{
+    set productsList(products:ProductItem[])
+    get productsList():ProductItem[]
+    set order(order:Order)
+    get order():Order
+    getProduct(id:string):ProductItem
+    removeProductInBasket(id:string):void
+    setPaymentData(payment:string, address: string):void
+    setOrderFormData(email:string, phone:string):void
+    validPaymentForm():boolean
+    validOrderForm():boolean
+    clearOrder():void
+    calculateTotal():number
 }
 
 export interface ICard {
@@ -64,4 +85,8 @@ export interface IEvents {
     on<T extends object>(event: EventName, callback: (data: T) => void): void;
     emit<T extends object>(event: string, data?: T): void;
     trigger<T extends object>(event: string, context?: Partial<T>): (data: T) => void;
+}
+
+export interface IModalData {
+    content: HTMLElement;
 }
