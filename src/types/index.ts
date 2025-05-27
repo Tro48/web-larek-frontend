@@ -27,14 +27,17 @@ export type Order = {
     email: string,
     phone: string,
     address: string,
-    items: string[],
-    total: number,
     payment: PaymentType
+}
+
+export type BasketData = {
+    items: string[],
+    total: number
 }
 
 type PaymentType = 'online' | 'cash'
 type Category = 'софт-скил' | 'другое' | 'дополнительное' | 'кнопка' | 'хард-скил'
-type ProductItemInBasket = Pick<ProductItem, 'title' | 'price' | 'id'>
+export type ProductItemInBasket = Pick<ProductItem, 'title' | 'price' | 'id'>
 
 export interface IApi {
 	readonly baseUrl: string

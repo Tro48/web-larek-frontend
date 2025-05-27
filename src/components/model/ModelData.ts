@@ -1,9 +1,10 @@
-import {IEvents, IModelData, Order, ProductItem} from '../../types/index'
+import {IEvents, IModelData, Order, ProductItem, BasketData, ProductItemInBasket} from '../../types/index'
 import { Model } from '../base/Model'
 
 export class ModelData extends Model<IModelData>{
-    protected _productsList: ProductItem[]
-    protected _order: Order
+    private _productsList: ProductItem[]
+    private _order: Order
+    private _basket: BasketData
 
     constructor(data:Partial<IModelData>,eventEmitter:IEvents){
         super(data,eventEmitter)
@@ -12,7 +13,9 @@ export class ModelData extends Model<IModelData>{
     set productsList(products:ProductItem[]){}
     get productsList():ProductItem[]{return}
     set order(order:Order){}
-    get order():Order{return}
+    get order():Order & BasketData{return}
+    set basket(product:ProductItemInBasket){}
+    get basket():BasketData{return}
     getProduct(id:string):ProductItem{return}
     removeProductInBasket(id:string):void{}
     setPaymentData(payment:string, address: string):void{}

@@ -19,9 +19,9 @@ export class CardView extends Component<ProductItem>{
         this._cardPrice = ensureElement<HTMLElement>('.card__price')
     }
 
-    set CardImg(src:string){}
-    set CardTitle(title:string){}
-    set CardCategory(category:string){}
-    set CardPrice(price:number|null){}
+    set cardImg(src:string){}
+    set cardTitle(title:string){}
+    set cardCategory(category:string){}
+    set cardPrice(price:number|null){}
     set cardDescription(description:string){}
 }

@@ -162,8 +162,9 @@ protected _orderUrl: string = '/order' // адрес для отправки п�
 Все поля защищены и используются только для внутренней реализации методов
 
 ```
-protected _productsList: ProductItem[] // содержит список товаров
-protected _order: Order // содержит данные заказа
+private _productsList: ProductItem[] // содержит список товаров
+private _order: Order // содержит данные заказа
+private _basket: BasketData // содержит данные корзины
 ```
 #### Конструктор:
 Принимает объект с данными и экземпляр класса `eventEmitter`
@@ -173,13 +174,14 @@ constructor(data:Partial<IModelData>,eventEmitter:IEvents){
     }
 ```
 
-
 #### Методы класса:
 
  - `set productsList(products:ProductItem[])` — сеттер для сохранения списка товаров в поле `_productsList`
  - `get productsList():ProductItem[]` — геттер для получения списка товаров из поля `_productsList`
  - `set order(order:Order)` — сеттер для сохранения данных заказа в поле `_order`
- - `get order():Order` — геттер для получения данных заказа из поля `_order`
+ - `get order():Order & BasketData{return}` — геттер для получения данных заказа из поля `_order`
+ - `set basket(product:ProductItemInBasket){}` — сеттер для добавления товара в корзину
+ - `get basket():BasketData{return}` — получить список id товаров и их сумму
  - `getProduct(id:string):ProductItem` — метод для получения конкретного товара по id
  - `removeProductInBasket(id:string):void` — удаление товара из корзины по id
  - `setPaymentData(payment:string, address: string):void` — добавление данных оплаты и адреса доставки в заказ
@@ -459,6 +461,14 @@ type Order = {
 }
 
 type PaymentType = 'online' | 'cash' // способ оплаты
+```
+
+#### Тип `BasketData`:
+```
+type BasketData = {
+    items: string[] // Список из id товаров
+    total: number // Общая сумма товаров
+}
 ```
 
 ### Интерфейсы классов
