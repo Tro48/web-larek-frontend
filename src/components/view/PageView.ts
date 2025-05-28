@@ -4,10 +4,10 @@ import { Component } from "../base/Component"
 
 
 export class PageView extends Component<ProductItem>{
-    protected _pageWrapper:HTMLElement
-    protected _headerBasket:HTMLButtonElement
-    protected _headerBasketCounter:HTMLElement
-    protected _catalog:HTMLElement
+    private _pageWrapper:HTMLElement
+    private _headerBasket:HTMLButtonElement
+    private _headerBasketCounter:HTMLElement
+    private _catalog:HTMLElement
 
     constructor(container:HTMLElement, eventEmiter:IEvents){
         super(container)
@@ -15,8 +15,14 @@ export class PageView extends Component<ProductItem>{
         this._headerBasket = ensureElement<HTMLButtonElement>('.header__basket')
         this._headerBasketCounter = ensureElement<HTMLElement>('.header__basket-counter')
         this._catalog = ensureElement<HTMLElement>('.gallery')
+
+        this._headerBasket.addEventListener('click', ()=>{eventEmiter.emit(`basket:click`)})
     }
 
-    set catalog(items: HTMLElement[]){}
-    set headerBasketCounter(count:number){}
+    set catalog(items: HTMLElement[]){
+        this._catalog.replaceChildren(...items)
+    }
+    set headerBasketCounter(count:number){
+        this.setText(this._headerBasketCounter, count)
+    }
 }

@@ -8,14 +8,22 @@ export class ModelData extends Model<IModelData>{
 
     constructor(data:Partial<IModelData>,eventEmitter:IEvents){
         super(data,eventEmitter)
+        this._basket = {
+            items: [],
+            total: 0
+        }
     }
 
-    set productsList(products:ProductItem[]){}
-    get productsList():ProductItem[]{return}
+    set productsList(products:ProductItem[]){
+        this._productsList = products;
+        this.emitChanges(`catalog:changed`, this._productsList);
+    }
+    get productsList():ProductItem[]{
+        return this._productsList
+    }
     set order(order:Order){}
     get order():Order & BasketData{return}
-    set basket(product:ProductItemInBasket){}
-    get basket():BasketData{return}
+    get basket():BasketData{return this._basket}
     getProduct(id:string):ProductItem{return}
     removeProductInBasket(id:string):void{}
     setPaymentData(payment:string, address: string):void{}

@@ -167,10 +167,14 @@ private _order: Order // содержит данные заказа
 private _basket: BasketData // содержит данные корзины
 ```
 #### Конструктор:
-Принимает объект с данными и экземпляр класса `eventEmitter`
+Принимает объект с данными и экземпляр класса `eventEmitter`. Создаёт пустые данные для корзины.
 ```
 constructor(data:Partial<IModelData>,eventEmitter:IEvents){
         super(data,eventEmitter)
+        this._basket = {
+            items: [],
+            total: 0
+        }
     }
 ```
 
@@ -180,7 +184,6 @@ constructor(data:Partial<IModelData>,eventEmitter:IEvents){
  - `get productsList():ProductItem[]` — геттер для получения списка товаров из поля `_productsList`
  - `set order(order:Order)` — сеттер для сохранения данных заказа в поле `_order`
  - `get order():Order & BasketData{return}` — геттер для получения данных заказа из поля `_order`
- - `set basket(product:ProductItemInBasket){}` — сеттер для добавления товара в корзину
  - `get basket():BasketData{return}` — получить список id товаров и их сумму
  - `getProduct(id:string):ProductItem` — метод для получения конкретного товара по id
  - `removeProductInBasket(id:string):void` — удаление товара из корзины по id
@@ -239,14 +242,15 @@ constructor(protected container: HTMLFormElement, protected events: IEvents)
 
 Все поля защищены и используются только для внутренней реализации методов.
 ```
-protected _pageWrapper:HTMLElement // содержит контейнер с контентом главной страницы 
-protected _headerBasket:HTMLButtonElement // содержит кнопку корзины 
-protected _headerBasketCounter:HTMLElement // содержит счётчик количества товаров в корзине
-protected _catalog:HTMLElement // содержит контейнер каталога товаров
+private _pageWrapper:HTMLElement // содержит контейнер с контентом главной страницы 
+private _headerBasket:HTMLButtonElement // содержит кнопку корзины 
+private _headerBasketCounter:HTMLElement // содержит счётчик количества товаров в корзине
+private _catalog:HTMLElement // содержит контейнер каталога товаров
 ```
 
 #### Конструктор:
-
+Конструктор принимает HTMLElement главной страницы и экземпляр класса `eventEmiter`.
+Далее с помощью утилиты `ensureElement` производится поиск необходимых элементов по классу и запись в соответствующие поля. Добавляется слушатель события на элемент корзины и в случае клика создаётся событие `basket:click`
 ```
 constructor(container:HTMLElement, eventEmiter:IEvents){
         super(container)
@@ -254,10 +258,10 @@ constructor(container:HTMLElement, eventEmiter:IEvents){
         this._headerBasket = ensureElement<HTMLButtonElement>('.header__basket')
         this._headerBasketCounter = ensureElement<HTMLElement>('.header__basket-counter')
         this._catalog = ensureElement<HTMLElement>('.gallery')
+
+        this._headerBasket.addEventListener('click', ()=>{eventEmiter.emit(`basket:click`)})
     }
 ```
-Конструктор принимает HTMLElement главной страницы и экземпляр класса `eventEmiter`.
-Далее с помощью утилиты `ensureElement` производится поиск необходимых элементов по классу и запись в соответствующие поля.
 
 #### Методы класса:
 
@@ -275,11 +279,11 @@ constructor(container:HTMLElement, eventEmiter:IEvents){
 Все поля защищены и используются только для внутренней реализации методов.
 
  ```
-protected _cardCategory:HTMLElement // HTML элемент категории карточки товара
-protected _cardTitle:HTMLElement // HTML элемент заголовка карточки товара
-protected _cardDescription?: HTMLElement // HTML элемент описания карточки товара
-protected _cardImg:HTMLImageElement // HTML элемент картинки карточки товара
-protected _cardPrice:HTMLElement // HTML элемент цены карточки товара
+private _cardCategory:HTMLElement // HTML элемент категории карточки товара
+private _cardTitle:HTMLElement // HTML элемент заголовка карточки товара
+private _cardDescription?: HTMLElement // HTML элемент описания карточки товара
+private _cardImg:HTMLImageElement // HTML элемент картинки карточки товара
+private _cardPrice:HTMLElement // HTML элемент цены карточки товара
  ```
 
  #### Конструктор:
@@ -288,11 +292,13 @@ protected _cardPrice:HTMLElement // HTML элемент цены карточк�
 ```
 constructor(container:HTMLElement, eventEmiter:IEvents){
     super(container)
-    this._cardCategory = ensureElement<HTMLElement>('.card__category')
-    this._cardTitle = ensureElement<HTMLElement>('.card__title')
-    this._cardDescription = ensureElement<HTMLElement>('.card__text')
-    this._cardImg = ensureElement<HTMLImageElement>('.card__image')
-    this._cardPrice = ensureElement<HTMLElement>('.card__price')
+    this._cardCategory = container.querySelector('.card__category')
+    this._cardTitle = ensureElement<HTMLElement>('.card__title', container)
+    this._cardDescription = container.querySelector('.card__text')
+    this._cardImg = container.querySelector('.card__image')
+    this._cardPrice = ensureElement<HTMLElement>('.card__price', container)
+
+    container.addEventListener('click',()=> eventEmiter.emit(`catalog:click`, container))
 }
 ```
 ---
@@ -317,9 +323,10 @@ constructor(container:HTMLElement, eventEmiter:IEvents){
 ```
 	constructor(container: HTMLElement, eventEmiter: IEvents) {
 		super(container);
-		this._productList = ensureElement<HTMLElement>('.basket__list')
-		this._basketTotalPrice = ensureElement<HTMLElement>('.basket__price')
-		this._basketBtn = ensureElement<HTMLButtonElement>('.basket__button')
+		this._productList = ensureElement<HTMLButtonElement>('.basket__list', container)
+		this.productList = []
+		this._basketTotalPrice = ensureElement<HTMLElement>('.basket__price',container)
+		this._basketBtn = ensureElement<HTMLButtonElement>('.basket__button', container)
 		}
 ```
 

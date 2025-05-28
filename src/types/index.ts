@@ -55,7 +55,8 @@ export interface IModelData{
     set productsList(products:ProductItem[])
     get productsList():ProductItem[]
     set order(order:Order)
-    get order():Order
+    get order():Order & BasketData
+    get basket():BasketData
     getProduct(id:string):ProductItem
     removeProductInBasket(id:string):void
     setPaymentData(payment:string, address: string):void

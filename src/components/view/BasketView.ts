@@ -1,5 +1,5 @@
 import { IEvents, Order } from '../../types';
-import { ensureElement } from '../../utils/utils';
+import { createElement, ensureElement } from '../../utils/utils';
 import { Component } from '../base/Component';
 
 export class BasketView extends Component<Order> {
@@ -9,10 +9,19 @@ export class BasketView extends Component<Order> {
 
 	constructor(container: HTMLElement, eventEmiter: IEvents) {
 		super(container);
-		this._productList = ensureElement<HTMLElement>('.basket__list')
-		this._basketTotalPrice = ensureElement<HTMLElement>('.basket__price')
-		this._basketBtn = ensureElement<HTMLButtonElement>('.basket__button')
+		this._productList = ensureElement<HTMLButtonElement>('.basket__list', container)
+		this.productList = []
+		this._basketTotalPrice = ensureElement<HTMLElement>('.basket__price',container)
+		this._basketBtn = ensureElement<HTMLButtonElement>('.basket__button', container)
 		}
-    set basketPrice(total: number) {}
-	set basketList(items: HTMLElement[]) {}
+    set basketPrice(total: number) {
+		this.setText(this._basketTotalPrice, `${total} синапсов`)
+	}
+	set productList(items: HTMLElement[]) {
+		if(items.length){
+			this._productList.replaceChildren(...items)
+		}else{
+			this._productList.replaceChildren(createElement('p', {textContent: 'корзина пуста'}))
+		}
+	}
 }
