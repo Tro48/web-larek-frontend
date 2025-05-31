@@ -3,9 +3,9 @@ import {Api} from '../base/api'
 import {CDN_URL} from '../../utils/constants'
 
 export class ApiProducts extends Api implements IApiProducts {
-    protected _cdnUrl: string = CDN_URL
-    protected _productUrl: string = '/product/'
-    protected _orderUrl: string = '/order'
+    private _cdnUrl: string = CDN_URL
+    private _productUrl: string = '/product/'
+    private _orderUrl: string = '/order'
 
     constructor(baseUrl:string){
         super(baseUrl)

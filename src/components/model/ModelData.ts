@@ -8,16 +8,7 @@ export class ModelData extends Model<IModelData>{
 
     constructor(data:Partial<IModelData>,eventEmitter:IEvents){
         super(data,eventEmitter)
-        this._basket = {
-            items: [],
-            total: 0
-        }
-        this._order = {...this._basket, ...{
-            email: '',
-            phone: '',
-            address: '',
-            payment: ''
-        }}
+        this.clearOrder()
     }
 
     set productsList(products:ProductItem[]){
@@ -27,7 +18,18 @@ export class ModelData extends Model<IModelData>{
     get productsList():ProductItem[]{
         return Array.from(this._productsList.values())
     }
-    set order(order:Order){}
+    set addrres(addrres:string){
+        this._order.address = addrres
+    }
+    set paymentType(paymentType:string){
+        this._order.payment = paymentType
+    }
+    set email(email:string){
+        this._order.email = email
+    }
+    set phone(phone:string){
+        this._order.phone = phone
+    }
     get order():Order{return this._order}
     get basket():BasketData{return this._basket}
     setProductInBasket(product:ProductItem){
@@ -36,6 +38,7 @@ export class ModelData extends Model<IModelData>{
         this.getProductItemInBasket(this._basket.items)
     }
     getProductItemInBasket(ids:string[]){
+        this.setBasketInOrder()
         this.emitChanges(`basket:changed`, ids.map((id)=>{return this._productsList.get(id)}))
     }
     removeProductInBasket(product:ProductItem):void{
@@ -47,10 +50,26 @@ export class ModelData extends Model<IModelData>{
         const result = this._basket.items.filter((basketid)=>{ return basketid === id})
         return result.length? true : false
     }
-    setPaymentData(payment:string, address: string):void{}
-    setOrderFormData(email:string, phone:string):void{}
-    validPaymentForm():boolean{return}
-    validOrderForm():boolean{return}
-    clearOrder():void{}
-    calculateTotal():number{return}
+    private setBasketInOrder(){
+        this._order.items = this._basket.items
+        this._order.total = this._basket.total
+    }
+    validContactsForm():boolean{
+        return this._order.email && this._order.phone? true : false
+    }
+    validOrderForm():boolean{
+        return this._order.address && this._order.payment? true : false
+    }
+    clearOrder():void{
+        this._basket = {
+            items: [],
+            total: 0
+        }
+        this._order = {...this._basket, ...{
+            email: '',
+            phone: '',
+            address: '',
+            payment: '',
+        }}
+    }
 }

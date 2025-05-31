@@ -27,14 +27,14 @@ export type Order = {
     email: string,
     phone: string,
     address: string,
-    payment: PaymentType
+    payment: PaymentType | string
     items: string[],
     total: number
 }
 
 export type BasketData = Pick<Order, 'items'| 'total'>
 
-type PaymentType = 'online' | 'cash'| ''
+export type PaymentType = 'online' | 'cash'
 type Category = 'софт-скил' | 'другое' | 'дополнительное' | 'кнопка' | 'хард-скил'
 export type ProductItemInBasket = Pick<ProductItem, 'title' | 'price' | 'id'>
 

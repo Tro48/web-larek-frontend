@@ -13,6 +13,8 @@ export class BasketView extends Component<Order> {
 		this.productList = []
 		this._basketTotalPrice = ensureElement<HTMLElement>('.basket__price',container)
 		this._basketBtn = ensureElement<HTMLButtonElement>('.basket__button', container)
+		this.setDisabled(this._basketBtn, true)
+		this._basketBtn.addEventListener('click', ()=>{eventEmiter.emit(`basketSubmit:click`)})
 		}
     set basketPrice(total: number) {
 		this.setText(this._basketTotalPrice, `${total} синапсов`)
@@ -20,8 +22,10 @@ export class BasketView extends Component<Order> {
 	set productList(items: HTMLElement[]) {
 		if(items.length){
 			this._productList.replaceChildren(...items)
+			this.setDisabled(this._basketBtn, false)
 		}else{
 			this._productList.replaceChildren(createElement('p', {textContent: 'корзина пуста'}))
+			this.setDisabled(this._basketBtn, true)
 		}
 	}
 }

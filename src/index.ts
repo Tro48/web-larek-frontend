@@ -4,11 +4,13 @@ import { ModelData } from './components/model/ModelData';
 import { ApiProducts } from './components/model/ApiProducts';
 import { EventEmitter } from './components/base/events';
 import { CardView } from './components/view/CardView';
-import { ProductItem } from './types';
+import { PaymentType, ProductItem } from './types';
 import { cloneTemplate, ensureElement } from './utils/utils';
 import { PageView } from './components/view/PageView';
 import { Modal } from './components/view/Modal';
 import { BasketView } from './components/view/BasketView';
+import { OrderView } from './components/view/OrderView';
+import { SuccessView } from './components/view/SuccessView';
 
 const page = ensureElement<HTMLElement>('.page');
 const cardTemplate = ensureElement<HTMLTemplateElement>('#card-catalog');
@@ -16,6 +18,9 @@ const cardPreviewTemplate = ensureElement<HTMLTemplateElement>('#card-preview');
 const cardBasket = ensureElement<HTMLTemplateElement>('#card-basket');
 const modalContainer = ensureElement<HTMLElement>('#modal-container');
 const basketTemplate = ensureElement<HTMLTemplateElement>('#basket');
+const orderTemplate = ensureElement<HTMLTemplateElement>('#order');
+const contactsTemplate = ensureElement<HTMLTemplateElement>('#contacts');
+const successTemplate = ensureElement<HTMLTemplateElement>('#success');
 
 const eventEmitter = new EventEmitter();
 const apiData = new ApiProducts(API_URL);
@@ -23,6 +28,10 @@ const modelData = new ModelData({}, eventEmitter);
 const pageView = new PageView(page, eventEmitter);
 const modal = new Modal(modalContainer, eventEmitter);
 const basket = new BasketView(cloneTemplate(basketTemplate), eventEmitter);
+const order = new OrderView(cloneTemplate(orderTemplate),eventEmitter);
+const contacts = new OrderView(cloneTemplate(contactsTemplate), eventEmitter);
+const success = new SuccessView(cloneTemplate(successTemplate), {
+    onClick: ()=>{eventEmitter.emit(`success:close`)}});
 
 const toggleCardButtonText = (productData:ProductItem, buttonText:string):void =>{
     const card = new CardView(cloneTemplate(cardPreviewTemplate), {
@@ -75,7 +84,6 @@ eventEmitter.on<ProductItem>(`cardButton:click`, (productData)=>{
         modelData.setProductInBasket(productData)
         eventEmitter.emit('cardButton:textRemove', productData)
     }
-    console.log(modelData.basket)
 })
 
 eventEmitter.on<ProductItem>('cardButton:textRemove',(productData)=>{
@@ -103,3 +111,51 @@ eventEmitter.on<ProductItem>(`card:delete`,(productData)=>{
 
 eventEmitter.on('modal:open', ()=>{pageView.pageLock = true})
 eventEmitter.on('modal:close', ()=>{pageView.pageLock = false})
+
+eventEmitter.on(`basketSubmit:click`, ()=>{
+    const orderData = {
+        address: modelData.order.address,
+        valid: modelData.validOrderForm(),
+        errors: ''
+    }
+    modal.render({content: order.render(orderData)})
+})
+
+eventEmitter.on('orderTypePyment:changed', (paymentObj)=>{
+    modelData.paymentType = Object.values(paymentObj)[0]
+    order.activeBtn = Object.values(paymentObj)[0]
+    modelData.addrres = Object.values(paymentObj)[1]
+    eventEmitter.emit(`basketSubmit:click`)
+})
+
+eventEmitter.on('order:submit',()=>{
+    const contactsData = {
+        email: modelData.order.email,
+        phone: modelData.order.phone,
+        valid: modelData.validContactsForm(),
+        errors: ''
+    }
+    modal.render({content: contacts.render(contactsData)})
+})
+
+eventEmitter.on('contacts:changed', (addressObj)=>{
+    modelData.email = Object.values(addressObj)[0]
+    modelData.phone = Object.values(addressObj)[1]
+    eventEmitter.emit(`order:submit`)
+})
+
+eventEmitter.on('contacts:submit',()=>{
+    apiData.postOrder(modelData.order).then((res)=>{
+        if(res){
+            success.total = res.total
+            modal.render({content: success.render()})
+            modelData.clearOrder()
+            modelData.getProductItemInBasket(modelData.basket.items)
+        }
+    })
+})
+
+eventEmitter.on('success:close',()=>{
+    modal.close()
+})
+
