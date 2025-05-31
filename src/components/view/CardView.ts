@@ -73,4 +73,8 @@ export class CardView extends Component<ProductItem>{
     set buttonText(text:string){
         this.setText(this._cardButton, text)
     }
+
+    set buttonDisabled(check:boolean){
+        this.setDisabled(this._cardButton, check)
+    }
 }
