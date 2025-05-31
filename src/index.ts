@@ -51,6 +51,11 @@ eventEmitter.on(`basket:click`, ()=> modal.render({content: basket.render()}))
 eventEmitter.on<ProductItem>(`catalog:click`, (productData)=> {
     const card = new CardView(cloneTemplate(cardPreviewTemplate), {
         onClick: ()=>{eventEmitter.emit(`cardButton:click`, productData)}});
+    if(modelData.getValidateProductInBasket(productData.id)){
+        card.buttonText = 'Удалить из корзины'
+    }else{
+        card.buttonText = 'В корзину'
+    }
     modal.render({content: card.render({...productData})})
 })
 
