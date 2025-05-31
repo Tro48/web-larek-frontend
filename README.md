@@ -183,8 +183,8 @@ constructor(data:Partial<IModelData>,eventEmitter:IEvents){
  - `set productsList(products:ProductItem[])` — сеттер для сохранения списка товаров в поле `_productsList`
  - `get productsList():ProductItem[]` — геттер для получения списка товаров из поля `_productsList`
  - `set order(order:Order)` — сеттер для сохранения данных заказа в поле `_order`
- - `get order():Order & BasketData{return}` — геттер для получения данных заказа из поля `_order`
- - `get basket():BasketData{return}` — получить список id товаров и их сумму
+ - `get order():Order` — геттер для получения данных заказа из поля `_order`
+ - `get basket():BasketData` — получить список id товаров и их сумму
  - `getProduct(id:string):ProductItem` — метод для получения конкретного товара по id
  - `removeProductInBasket(id:string):void` — удаление товара из корзины по id
  - `setPaymentData(payment:string, address: string):void` — добавление данных оплаты и адреса доставки в заказ
@@ -473,14 +473,12 @@ type PaymentType = 'online' | 'cash' // способ оплаты
 #### Тип `BasketData`:
 ```
 type BasketData = {
-    items: string[] // Список из id товаров
-    total: number // Общая сумма товаров
+    type BasketData = Pick<Order, 'items'| 'total'> // Список из id товаров и общая сумма товаров
 }
 ```
 
 ### Интерфейсы классов
 ---
-
 
 #### Интерфейс `IApi`:
 ```
@@ -549,9 +547,12 @@ interface IFormState {
 - `catalog:click` — Клик по карточке в каталоге
 - `modal:open` — Открытие модалки
 - `modal:close` — Закрытие модалки
-- `cardButton:click` — Клик по кнопке карточки `В корзину`
+- `cardButton:click` — Клик по кнопке карточки
+- `cardButton:textRemove` — Изменение текста кнопки карточки на `Удалить из корзины`
+- `cardButton:textAdd` — Изменение текста кнопки карточки на `В корзину`
 - `basket:changed` — Обновилось содержимое корзины
 - `basket:click` — Клик по корзине
+- `card:delete` — Удаление товара из корзины
 - `basketSubmit:click` — Клик по кнопке `Оформить` в корзине
 - `orderTypePyment:submit` — Клик по кнопке `Далее` в форме мыбора типа оплаты
 - `orderContacts:submit` — Клик по кнопке `Оплатить` в форме ввода контактов покупателя

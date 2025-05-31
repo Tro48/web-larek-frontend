@@ -14,13 +14,13 @@ export class ApiProducts extends Api implements IApiProducts {
     async getListProducts(): Promise<ProductItem[]>{
         const result = await this.get(this._productUrl) as ApiListResponse<ProductItem>
         result.items.map((item)=>{
-            item.image = this._cdnUrl + item.image
+            item.image = this._cdnUrl + item.image.replace('.svg', '.png')
         })
         return result.items
     }
     async getProductItem(id: string): Promise<ProductItem>{
         const productItem = await this.get(this._productUrl + id) as ProductItem
-        productItem.image = this._cdnUrl + productItem.image
+        productItem.image = this._cdnUrl + productItem.image.replace('.svg', '.png')
         return productItem
     }
     async postOrder(data: Order): Promise<OrderResponse>{

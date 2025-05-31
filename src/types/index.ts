@@ -28,16 +28,19 @@ export type Order = {
     phone: string,
     address: string,
     payment: PaymentType
-}
-
-export type BasketData = {
     items: string[],
     total: number
 }
 
-type PaymentType = 'online' | 'cash'
+export type BasketData = Pick<Order, 'items'| 'total'>
+
+type PaymentType = 'online' | 'cash'| ''
 type Category = 'софт-скил' | 'другое' | 'дополнительное' | 'кнопка' | 'хард-скил'
 export type ProductItemInBasket = Pick<ProductItem, 'title' | 'price' | 'id'>
+
+export type Action = {
+	onClick: (evt: MouseEvent) => void
+}
 
 export interface IApi {
 	readonly baseUrl: string

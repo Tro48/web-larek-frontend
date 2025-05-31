@@ -25,4 +25,11 @@ export class PageView extends Component<ProductItem>{
     set headerBasketCounter(count:number){
         this.setText(this._headerBasketCounter, count)
     }
+    set pageLock(lock:boolean){
+        if(lock){
+            this.toggleClass(this._pageWrapper, 'page__wrapper_locked', true)
+        }else{
+            this.toggleClass(this._pageWrapper, 'page__wrapper_locked', false)
+        }
+    }
 }
