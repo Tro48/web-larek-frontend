@@ -37,11 +37,34 @@ export type BasketData = Pick<Order, 'items'| 'total'>
 export type PaymentType = 'online' | 'cash'
 type Category = 'софт-скил' | 'другое' | 'дополнительное' | 'кнопка' | 'хард-скил'
 export type ProductItemInBasket = Pick<ProductItem, 'title' | 'price' | 'id'>
+export type InputChangeResuld = {
+    field:string,
+    value:string
+}
+export type ValidData = {
+    valid:validResult,
+    input: string
+}
+export type validResult = {
+    contactsValid: contactsValid,
+    orderValid:orderValid
+}
+export type contactsValid = {
+    emailErrorMessage?: string
+    phoneErrorMessare?: string,
+    validResult:boolean
+}
 
+export type orderValid = {
+    addrresErrorMessage?: string
+    paymentErrorMessare?: string,
+    validResult:boolean
+}
 export type Action = {
 	onClick: (evt: MouseEvent) => void
 }
 
+export type errorMessage = Pick<orderValid, 'addrresErrorMessage'| 'paymentErrorMessare'> | Pick<contactsValid, 'emailErrorMessage'| 'phoneErrorMessare'>
 export interface IApi {
 	readonly baseUrl: string
 	get(uri: string): Promise<object>

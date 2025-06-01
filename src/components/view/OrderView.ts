@@ -1,8 +1,6 @@
 import { IEvents, Order, PaymentType } from '../../types';
 import { Form } from './Form';
 
-
-
 export class OrderView extends Form<Order> {
 
     private _inputEmail?: HTMLInputElement
@@ -10,8 +8,6 @@ export class OrderView extends Form<Order> {
     private _inputAdres?: HTMLInputElement
 	private _buttonCard?: HTMLButtonElement
 	private _buttonCash?: HTMLButtonElement
-	private _buttonContactsSubmit?:HTMLButtonElement
-	private _paymentType:PaymentType
 	private _eventEmiter:IEvents
 
 	constructor(container: HTMLFormElement, eventEmiter: IEvents) {
@@ -22,39 +18,13 @@ export class OrderView extends Form<Order> {
 		this._inputPhone = container.elements.namedItem('phone') as HTMLInputElement
         this._buttonCard = container.elements.namedItem('card') as HTMLButtonElement
 		this._buttonCash = container.elements.namedItem('cash') as HTMLButtonElement
-		this._buttonContactsSubmit = container.querySelector('.contacts__button')
 
-		if(this._buttonCard && this._buttonCash && this._inputAdres){
+		if(this._buttonCard && this._buttonCash){
 			this._buttonCard.addEventListener('click',()=>{
-				this._paymentType = 'online'
-				this.changedPaymentFormData()
+				this.changedPaymentFormData('online')
 			})
 			this._buttonCash.addEventListener('click',()=>{
-				this._paymentType = 'cash'
-				this.changedPaymentFormData()
-			})
-			this._inputAdres.addEventListener('change', ()=>{
-				this.changedPaymentFormData()
-			})
-			container.addEventListener('submit',()=>{
-				eventEmiter.emit('order:submit')
-			})
-		}
-		if(this._inputEmail && this._inputPhone ){
-			this._inputEmail.addEventListener('change', ()=>{
-				eventEmiter.emit('contacts:changed', {
-					email:this._inputEmail.value,
-					phone:this._inputPhone.value
-				})
-			})
-			this._inputPhone.addEventListener('change', ()=>{
-				eventEmiter.emit('contacts:changed', {
-					email:this._inputEmail.value,
-					phone:this._inputPhone.value
-				})
-			})
-			this._buttonContactsSubmit.addEventListener('submit',()=>{
-				eventEmiter.emit('contacts:submit')
+				this.changedPaymentFormData('cash')
 			})
 		}
 
@@ -77,15 +47,20 @@ export class OrderView extends Form<Order> {
 	private get cash():HTMLButtonElement{
 		return this._buttonCash
 	}
-	set activeBtn(payment: PaymentType) {
+	private set activeBtn(payment: PaymentType) {
 		this.toggleClass(this._buttonCard, 'button_alt-active', false)
 		this.toggleClass(this._buttonCash, 'button_alt-active', false)
 		this.toggleClass(this[payment], 'button_alt-active', true)
 	}
-	private changedPaymentFormData(){
+	activeBtnDisabled(payment: PaymentType){
+		if(this[payment].classList.contains('button_alt-active')){
+			this.toggleClass(this[payment], 'button_alt-active', false)
+		}
+	}
+	private changedPaymentFormData(paymentType:PaymentType){
+		this.activeBtn = paymentType
 		this._eventEmiter.emit('orderTypePyment:changed', {
-			payment: this._paymentType,
-			address:this._inputAdres.value
+			payment: paymentType,
 		})
 	}
 

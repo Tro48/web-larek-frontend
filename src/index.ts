@@ -4,7 +4,7 @@ import { ModelData } from './components/model/ModelData';
 import { ApiProducts } from './components/model/ApiProducts';
 import { EventEmitter } from './components/base/events';
 import { CardView } from './components/view/CardView';
-import { PaymentType, ProductItem } from './types';
+import { InputChangeResuld, ProductItem, ValidData} from './types';
 import { cloneTemplate, ensureElement } from './utils/utils';
 import { PageView } from './components/view/PageView';
 import { Modal } from './components/view/Modal';
@@ -115,33 +115,67 @@ eventEmitter.on('modal:close', ()=>{pageView.pageLock = false})
 eventEmitter.on(`basketSubmit:click`, ()=>{
     const orderData = {
         address: modelData.order.address,
-        valid: modelData.validOrderForm(),
+        valid: modelData.validForm().orderValid.validResult,
         errors: ''
     }
     modal.render({content: order.render(orderData)})
-})
-
-eventEmitter.on('orderTypePyment:changed', (paymentObj)=>{
-    modelData.paymentType = Object.values(paymentObj)[0]
-    order.activeBtn = Object.values(paymentObj)[0]
-    modelData.addrres = Object.values(paymentObj)[1]
-    eventEmitter.emit(`basketSubmit:click`)
 })
 
 eventEmitter.on('order:submit',()=>{
     const contactsData = {
         email: modelData.order.email,
         phone: modelData.order.phone,
-        valid: modelData.validContactsForm(),
+        valid: modelData.validForm().contactsValid.validResult,
         errors: ''
     }
     modal.render({content: contacts.render(contactsData)})
 })
 
-eventEmitter.on('contacts:changed', (addressObj)=>{
-    modelData.email = Object.values(addressObj)[0]
-    modelData.phone = Object.values(addressObj)[1]
-    eventEmitter.emit(`order:submit`)
+eventEmitter.on('orderTypePyment:changed', (paymentObj)=>{
+    modelData.paymentType = Object.values(paymentObj)[0]
+})
+
+eventEmitter.on<InputChangeResuld>(/^(order|contacts).*change$/,(data)=>{
+    if(data.field === 'address'){
+        modelData.addrres = data.value
+    }else if(data.field === 'phone'){
+        modelData.phone = data.value
+    }else if(data.field === 'email'){
+        modelData.email = data.value
+    }
+})
+
+eventEmitter.on<ValidData>('input:changed', (validData)=>{
+    if(validData.input === 'paymentType' || validData.input === 'addrres'){
+        if(!validData.valid.orderValid.validResult){
+            Object.values(validData.valid.orderValid).forEach((validItem)=>{
+                if(typeof validItem === 'string' && validItem.length){
+                    modal.render({content: order.render({valid: validData.valid.orderValid.validResult,
+                        errors: validItem
+                    })})
+                }
+            })
+        }else{
+            modal.render({content: order.render({valid: validData.valid.orderValid.validResult,
+                errors: ''
+            })})
+        }
+        
+    }else if(validData.input === 'email' || validData.input === 'phone'){
+        if(!validData.valid.contactsValid.validResult){
+            Object.values(validData.valid.contactsValid).forEach((validItem)=>{
+                if(typeof validItem === 'string' && validItem.length){
+                    modal.render({content: contacts.render({valid: validData.valid.contactsValid.validResult,
+                        errors: validItem
+                    })})
+                }
+            })
+        }else{
+            modal.render({content: contacts.render({valid: validData.valid.contactsValid.validResult,
+                errors: ''
+            })})
+        }
+    }
 })
 
 eventEmitter.on('contacts:submit',()=>{
@@ -150,12 +184,15 @@ eventEmitter.on('contacts:submit',()=>{
             success.total = res.total
             modal.render({content: success.render()})
             modelData.clearOrder()
+            order.activeBtnDisabled('cash')
+            order.activeBtnDisabled('online')
             modelData.getProductItemInBasket(modelData.basket.items)
         }
+    }).catch((err)=>{
+        console.error('Ошибка оплаты заказа' + err)
     })
 })
 
 eventEmitter.on('success:close',()=>{
     modal.close()
 })
-
