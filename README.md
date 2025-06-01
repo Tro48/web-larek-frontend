@@ -47,7 +47,8 @@ yarn build
 
 - View отображает данные и взаимодействует с пользователем, обновляясь при изменениях модели.
 - Model хранит данные и управляет бизнес-логикой.
-- Presenter связывает View и Model, обрабатывая события и обновляя интерфейс через `EventEmitter`.
+- Presenter связывает View и Model, обрабатывая события и обновляя интерфейс через `EventEmitter`. \
+В роли презентера выступает файл расположенный в `src/index.ts`, который так же является и точкой входа.
 
 ## Базовые компоненты
 
@@ -81,6 +82,24 @@ yarn build
 - `offAll()` — Сбросить все обработчики
 - `trigger<T extends object>(eventName: string, context?: Partial<T>)` — Сделать коллбек триггер, генерирующий событие при вызове
 
+#### Список событий `eventEmiter`:
+
+- `catalog:changed` — Каталог товаров обновлён
+- `catalog:click` — Клик по карточке в каталоге
+- `modal:open` — Открытие модалки
+- `modal:close` — Закрытие модалки
+- `cardButton:click` — Клик по кнопке карточки
+- `cardButton:textRemove` — Изменение текста кнопки карточки на `Удалить из корзины`
+- `cardButton:textAdd` — Изменение текста кнопки карточки на `В корзину`
+- `basket:changed` — Обновилось содержимое корзины
+- `basket:click` — Клик по корзине
+- `card:delete` — Удаление товара из корзины
+- `basketSubmit:click` — Клик по кнопке `Оформить` в корзине
+- `orderTypePyment:changed` — обновились данные типа оплаты
+- `order:submit` — Клик по кнопке `Далее` в форме мыбора типа оплаты
+- `contacts:submit` — Клик по кнопке `Оплатить` в форме ввода контактов покупателя
+- `success:close` — Клик по кнопке `За новыми покупками!` в окне удачного заказа
+- `input:changed` — Обновились данные ошибок валидации в полях ввода
 ---
 ### `Component`
 
@@ -132,14 +151,19 @@ constructor(data: Partial<T>, protected events: IEvents) {
 #### Поля класса: 
 Все поля защищены и используются только для внутренней реализации методов
 ```
-protected _cdnUrl: string = CDN_URL // адрес для загрузки картинок товара
-protected _productUrl: string = '/product/' // адрес для получения товаров с api
-protected _orderUrl: string = '/order' // адрес для отправки покупки
+private _cdnUrl: string = CDN_URL // адрес для загрузки картинок товара
+private _productUrl: string = '/product/' // адрес для получения товаров с api
+private _orderUrl: string = '/order' // адрес для отправки покупки
 ```
 
 #### Конструктор:
 
 - `baseUrl: string` — URL сервера
+```
+constructor(baseUrl:string){
+        super(baseUrl)
+    }
+```
 
 #### Методы класса:
 
@@ -162,18 +186,24 @@ protected _orderUrl: string = '/order' // адрес для отправки п�
 Все поля защищены и используются только для внутренней реализации методов
 
 ```
-private _productsList: ProductItem[] // содержит список товаров
+private _productsList: Map<string, ProductItem> // содержит список товаров
 private _order: Order // содержит данные заказа
 private _basket: BasketData // содержит данные корзины
+private _validResult:ValidResult // содержит данные результата валидации форм
 ```
 #### Конструктор:
-Принимает объект с данными и экземпляр класса `eventEmitter`. Создаёт пустые данные для корзины.
+Принимает объект с данными и экземпляр класса `eventEmitter`. Создаёт пустые данные для корзины и дефолтные данные для валидации форм
 ```
 constructor(data:Partial<IModelData>,eventEmitter:IEvents){
         super(data,eventEmitter)
-        this._basket = {
-            items: [],
-            total: 0
+        this.clearOrder()
+        this._validResult = {
+            orderValid: {
+                validResult: false
+            },
+            contactsValid: {
+                validResult: false
+            }
         }
     }
 ```
@@ -182,17 +212,20 @@ constructor(data:Partial<IModelData>,eventEmitter:IEvents){
 
  - `set productsList(products:ProductItem[])` — сеттер для сохранения списка товаров в поле `_productsList`
  - `get productsList():ProductItem[]` — геттер для получения списка товаров из поля `_productsList`
- - `set order(order:Order)` — сеттер для сохранения данных заказа в поле `_order`
+ - `set addrres(addrres:string)` — сеттер для сохранения адреса покупателя в поле `_order`
+ - `set paymentType(paymentType:string)` — сеттер для сохранения типа оплаты в поле `_order`
+ - `set email(email:string)` — сеттер для сохранения почты покупателя в поле `_order`
+ - `set phone(phone:string)` — сеттер для сохранения телефона покупателя в поле `_order`
  - `get order():Order` — геттер для получения данных заказа из поля `_order`
  - `get basket():BasketData` — получить список id товаров и их сумму
- - `getProduct(id:string):ProductItem` — метод для получения конкретного товара по id
- - `removeProductInBasket(id:string):void` — удаление товара из корзины по id
- - `setPaymentData(payment:string, address: string):void` — добавление данных оплаты и адреса доставки в заказ
- - `setOrderFormData(email:string, phone:string):void` — добавление данных клиента в заказ
- - `validPaymentForm():boolean` — валидация формы способа оплаты
- - `validOrderForm():boolean` — валидация формы данных клиента
- - `clearOrder():void` — очистка корзины от всех товаров
- - `calculateTotal():number` — подсчёт общей суммы заказа
+ - `setProductInBasket(product:ProductItem):void` — метод для добавления товара в корзину
+ - `addBasketInOrder(ids:string[]):void` — метод для добавления данных из корзины в поле `_order`
+ - `removeProductInBasket(product:ProductItem):void` — удаление товара из корзины
+ - `getValidateProductInBasket(id:string):boolean` — метод для проверки наличия товара в корзине
+ - `getValidResult(validResult:ValidResult):ValidResult` — приватный метод для проверки полей форм на наличие данных
+ - `validForm():ValidResult` — метод возвращает результат валидации форм
+ - `changedData(input:string):void` — приватный метод для создания события `input:changed`
+ - `clearOrder():void` — очистка корзины и заказа от всех данных
 
 
 ## Слой представления
@@ -267,6 +300,7 @@ constructor(container:HTMLElement, eventEmiter:IEvents){
 
 - `set catalog(items: HTMLElement[]){}` — Добавляет товары в каталог
 - `set headerBasketCounter(count:number){}` — Добавляет актуальное количество товаров в счётчик корзины
+- `set pageLock(lock:boolean)` — блокирует прокрутку страницы
 
 ---
 
@@ -284,23 +318,42 @@ private _cardTitle:HTMLElement // HTML элемент заголовка кар�
 private _cardDescription?: HTMLElement // HTML элемент описания карточки товара
 private _cardImg:HTMLImageElement // HTML элемент картинки карточки товара
 private _cardPrice:HTMLElement // HTML элемент цены карточки товара
+private _cardButton?:HTMLButtonElement // HTML элемент кнопки карточки
+private _cardIndexInBasket?:HTMLElement // HTML элемент индекса карточки в корзине
  ```
 
  #### Конструктор:
-Конструктор принимает HTMLElement темплейта карточки товара и экземпляр класса `eventEmiter`.
+Конструктор принимает HTMLElement темплейта карточки товара и необязательное событие `action`.
 Далее с помощью утилиты `ensureElement` производится поиск необходимых элементов по классу и запись в соответствующие поля.
+При наличии события, на кнопки удаления карточки из корзины или добавления в корзину навешивается обработчик 
 ```
-constructor(container:HTMLElement, eventEmiter:IEvents){
-    super(container)
-    this._cardCategory = container.querySelector('.card__category')
-    this._cardTitle = ensureElement<HTMLElement>('.card__title', container)
-    this._cardDescription = container.querySelector('.card__text')
-    this._cardImg = container.querySelector('.card__image')
-    this._cardPrice = ensureElement<HTMLElement>('.card__price', container)
-
-    container.addEventListener('click',()=> eventEmiter.emit(`catalog:click`, container))
-}
+constructor(container:HTMLElement, action?:Action){
+        super(container)
+        this._cardTitle = ensureElement<HTMLElement>('.card__title', container)
+        this._cardPrice = ensureElement<HTMLElement>('.card__price', container)
+        this._cardCategory = container.querySelector('.card__category')
+        this._cardDescription = container.querySelector('.card__text')
+        this._cardImg = container.querySelector('.card__image')
+        this._cardButton = container.querySelector('.card__button')
+        this._cardIndexInBasket = container.querySelector('.basket__item-index')
+        if(action.onClick){
+            if(this._cardButton){
+                this._cardButton.addEventListener('click', action.onClick)
+            }else{
+                container.addEventListener('click', action.onClick)
+            }
+        }
+    }
 ```
+#### Методы класса:
+- `set image(src:string)` — сеттер для отображения картинки товара
+- `set title(title:string)` — сеттер для отображения названия товара
+- `set category(category:string)` — сеттер для отображения категории товара
+- `set price(price:number|null)` — сеттер для отображения цены товара
+- `set description(description:string)` — сеттер для отображения описания товара
+- `set toggleItemInBasket(index:number)` — сеттер для отображения индекса товара в корзине
+- `set buttonText(text:string)` — сеттер для отображения текста кнопки товара
+- `set buttonDisabled(check:boolean)` — сеттер для деактивации кнопки товара
 ---
 ### `BasketView`
 
@@ -327,12 +380,14 @@ constructor(container:HTMLElement, eventEmiter:IEvents){
 		this.productList = []
 		this._basketTotalPrice = ensureElement<HTMLElement>('.basket__price',container)
 		this._basketBtn = ensureElement<HTMLButtonElement>('.basket__button', container)
+		this.setDisabled(this._basketBtn, true)
+		this._basketBtn.addEventListener('click', ()=>{eventEmiter.emit(`basketSubmit:click`)})
 		}
 ```
 
 #### Методы класса:
 - `set basketPrice(total: number) {}` — добавить общую стоимость корзины
-- `set basketList(items: HTMLElement[]) {}` — добавить список карточек товаров
+- `set productList(items: HTMLElement[]) {}` — добавить список карточек товаров
 
 ---
 
@@ -346,34 +401,53 @@ constructor(container:HTMLElement, eventEmiter:IEvents){
 Все поля защищены и используются только для внутренней реализации методов.
 
  ```
-    protected _inputEmail?: HTMLInputElement // HTML элемент поля ввода email покупателя
-	protected _inputPhone?: HTMLInputElement // HTML элемент поля ввода телефона покупателя
-    protected _inputAdres?: HTMLInputElement // HTML элемент поля ввода адреса доставки покупателя
-	protected _buttonCard?: HTMLButtonElement // HTML элемент кнопки онлайн облаты
-	protected _buttonCash?: HTMLButtonElement // HTML элемент кнопки оплаты при получении
+    private _inputEmail?: HTMLInputElement // HTML элемент поля ввода email покупателя
+	private _inputPhone?: HTMLInputElement // HTML элемент поля ввода телефона покупателя
+    private _inputAdres?: HTMLInputElement // HTML элемент поля ввода адреса доставки покупателя
+	private _buttonCard?: HTMLButtonElement // HTML элемент кнопки онлайн облаты
+	private _buttonCash?: HTMLButtonElement // HTML элемент кнопки оплаты при получении
+    private _eventEmiter:IEvents // содержит экземпляр `eventEmiter`
  ```
 
  #### Конструктор:
 Конструктор принимает HTMLElement формы и экземпляр класса `eventEmiter`.
-Далее с помощью утилиты `ensureElement` производится поиск необходимых элементов по классу и запись в соответствующие поля.
+Далее с помощью утилиты `ensureElement` производится поиск необходимых элементов по классу и запись в соответствующие поля,  
+навешиваются слушатели на кнопки и задаются пустые значения для полей ввода.
 ```
 	constructor(container: HTMLFormElement, eventEmiter: IEvents) {
 		super(container, eventEmiter);
+		this._eventEmiter = eventEmiter
 		this._inputAdres = container.elements.namedItem('address') as HTMLInputElement
 		this._inputEmail = container.elements.namedItem('email') as HTMLInputElement
 		this._inputPhone = container.elements.namedItem('phone') as HTMLInputElement
-        this._buttonCard = container.elements.namedItem('online') as HTMLButtonElement
+        this._buttonCard = container.elements.namedItem('card') as HTMLButtonElement
 		this._buttonCash = container.elements.namedItem('cash') as HTMLButtonElement
+
+		if(this._buttonCard && this._buttonCash){
+			this._buttonCard.addEventListener('click',()=>{
+				this.changedPaymentFormData('online')
+			})
+			this._buttonCash.addEventListener('click',()=>{
+				this.changedPaymentFormData('cash')
+			})
+		}
+
+		this._inputAdres? this._inputAdres.value = '': false
+		this._inputEmail? this._inputEmail.value = '': false
+		this._inputPhone? this._inputPhone.value = '': false
 	}
 ```
 
 #### Методы класса:
 
-- `set address(val: string) {}` — добавить адрес
-- `set phone(val: string) {}` — добавить номер
-- `set email(val: string) {}` — добавить почту
-- `set activeBtn(payment: PaymentItem) {}` — добавить способ оплаты
-- `clearAllInputs() {}` — очистить все поля формы
+- `set address(val: string)` — добавить адрес
+- `set phone(val: string)` — добавить номер
+- `set email(val: string)` — добавить почту
+- `private get online():HTMLButtonElement` — приватный метод для получения кнопки типа оплаты
+- `private get cash():HTMLButtonElement` — приватный метод для получения кнопки типа оплаты
+- `private set activeBtn(payment: PaymentItem)` — приватный метод для переключения стиля кнопки типа оплаты
+- `activeBtnDisabled(payment: PaymentType)` — метод для сброса стиля кнопки оплаты
+- `private changedPaymentFormData(paymentType:PaymentType)` — приватный метод для создания события для активной кнопки типа оплаты
 
 ---
 
@@ -387,23 +461,26 @@ constructor(container:HTMLElement, eventEmiter:IEvents){
 Все поля защищены и используются только для внутренней реализации методов.
 
  ```
-	protected _closeBtn: HTMLButtonElement // HTML элемент кнопки закрытия окна
-	protected _orderDescription: HTMLElement // HTML элемент с описанием списанной суммы за заказ
+	private _closeBtn: HTMLButtonElement // HTML элемент кнопки закрытия окна
+	private _orderDescription: HTMLElement // HTML элемент с описанием списанной суммы за заказ
  ```
 
  #### Конструктор:
-Конструктор принимает HTMLElement млдалки и экземпляр класса `eventEmiter`.
+Конструктор принимает HTMLElement млдалки и событие типа `Action`.
 Далее с помощью утилиты `ensureElement` производится поиск необходимых элементов по классу и запись в соответствующие поля.
 ```
-	constructor(container: HTMLElement, eventEmiter:IEvents) {
+	constructor(container: HTMLElement, action:Action) {
 		super(container);
-		this._closeBtn = ensureElement<HTMLButtonElement>('.order-success__close')
-		this._orderDescription = ensureElement<HTMLElement>('.order-success__description')
+		this._closeBtn = container.querySelector('.order-success__close')
+		this._orderDescription = container.querySelector('.order-success__description')
+		if(action?.onClick){
+			this._closeBtn.addEventListener('click', action.onClick)
+		}
 	}
 ```
 
 #### Методы класса:
-- `set total(total: number) {}` — добавить стоимость заказа
+- `set total(total: number)` — добавить стоимость заказа
 
 ## Типы данных и интерфейсы
 
@@ -431,14 +508,13 @@ type ApiPostMethods = 'POST' | 'PUT' | 'DELETE' //запросы к сервер
 ```
 type ProductItem = {
     id: string, // id товара
-    category: Category, // категория товара
+    category: string, // категория товара
     title: string, // название товара
     description: string, // описание товара
     image: string, // изображение товара
     price: number | null // цена
 }
 
-type Category = 'софт-скил' | 'другое' | 'дополнительное' | 'кнопка' | 'хард-скил' // Список возможных типов категорий
 ```
 #### Тип `OrderResponse`:
 
@@ -464,7 +540,7 @@ type Order = {
     adress: string, // адрес покупателя
     items: string[], // список id товаров
     total: number, // сумма к оплате
-    paymentType: PaymentType // способ оплаты
+    paymentType: PaymentType | string // способ оплаты
 }
 
 type PaymentType = 'online' | 'cash' // способ оплаты
@@ -474,6 +550,45 @@ type PaymentType = 'online' | 'cash' // способ оплаты
 ```
 type BasketData = {
     type BasketData = Pick<Order, 'items'| 'total'> // Список из id товаров и общая сумма товаров
+}
+```
+
+#### Тип `InputChangeResuld`:
+
+```
+type InputChangeResuld = {
+    field:string, // имя поля ввода
+    value:string // данные поля ввода
+}
+```
+
+#### Типы `ValidData` и `ValidResult`:
+
+```
+type ValidData = {
+    valid:ValidResult, // содержит результат валидации форм
+    input: string // имя поля ввода или кнопки выбора типа оплаты
+}
+
+type ValidResult = {
+    contactsValid: {
+        emailErrorMessage?: string // текст ошибки при пустом поле email
+        phoneErrorMessare?: string, // текст ошибки при пустом поле phone
+        validResult:boolean // результат валидации формы контактов
+    },
+    orderValid: {
+        addrresErrorMessage?: string // текст ошибки при пустом поле addrres
+        paymentErrorMessare?: string, // текст ошибки при пустом поле payment
+        validResult:boolean // результат валидации формы заказа
+    }
+}
+```
+
+#### Тип `Action`:
+
+```
+type Action = {
+	onClick: (evt: MouseEvent) => void // тип обработчика событий
 }
 ```
 
@@ -496,25 +611,6 @@ interface IApiProducts {
     getProductItem(id: string): Promise<ProductItem> // возвращает товар с заданным id в виде промиса
     postOrder(data: Order): Promise<OrderResponse> // в качестве аргумента принимает данные о покупке. Возвращает промис с результатом
 }
-```
-
-#### Интерфейс `ICard`:
-```
-interface ICard {
-    cardData: ProductItem, //  Наследует типы из ProductItem
-    buttonText?: 'Купить' | 'В корзину' // Варианты типов надписи кнобки. Необязательный тип
-}
-```
-
-#### Интерфейс `IBasket`:
-```
-interface IBasket {
-    items: ProductItemInBasket[], // Список товаров в корзине
-    total: number, // Общая стоимость товаров
-    buttonActive: boolean // Состояние кнопки корзины
-}
-
-type ProductItemInBasket = Pick<ProductItem, 'title' | 'price' | '_id'> // наследует из типа ProductItem название, цену товара и id
 ```
 
 #### Интерфейс `IEvents`:
@@ -540,24 +636,3 @@ interface IFormState {
     errors: string // содержит сообщение об ошибке
 }
 ```
-
-## Список событий `eventEmiter`:
-
-- `catalog:changed` — Каталог товаров обновлён
-- `catalog:click` — Клик по карточке в каталоге
-- `modal:open` — Открытие модалки
-- `modal:close` — Закрытие модалки
-- `cardButton:click` — Клик по кнопке карточки
-- `cardButton:textRemove` — Изменение текста кнопки карточки на `Удалить из корзины`
-- `cardButton:textAdd` — Изменение текста кнопки карточки на `В корзину`
-- `basket:changed` — Обновилось содержимое корзины
-- `basket:click` — Клик по корзине
-- `card:delete` — Удаление товара из корзины
-- `basketSubmit:click` — Клик по кнопке `Оформить` в корзине
-- `orderTypePyment:changed` — оюновились данные формы доставки и типа оплаты
-- `order:submit` — Клик по кнопке `Далее` в форме мыбора типа оплаты
-- `contacts:submit` — Клик по кнопке `Оплатить` в форме ввода контактов покупателя
-- ``success:close`` — Клик по кнопке `За новыми покупками!` в окне удачного заказа
-- `order:changed` — Обновились данные заказа
-- `input:error` — Обновились данные ошибок валидации в полях ввода
----

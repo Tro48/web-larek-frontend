@@ -1,10 +1,9 @@
-import { Action, IEvents, Order } from '../../types';
-import { ensureElement } from '../../utils/utils';
+import { Action, Order } from '../../types';
 import { Component } from '../base/Component';
 
 export class SuccessView extends Component<Order> {
-	protected _closeBtn: HTMLButtonElement
-	protected _orderDescription: HTMLElement
+	private _closeBtn: HTMLButtonElement
+	private _orderDescription: HTMLElement
 
 	constructor(container: HTMLElement, action:Action) {
 		super(container);

@@ -4,7 +4,7 @@ import { ModelData } from './components/model/ModelData';
 import { ApiProducts } from './components/model/ApiProducts';
 import { EventEmitter } from './components/base/events';
 import { CardView } from './components/view/CardView';
-import { InputChangeResuld, ProductItem, ValidData} from './types';
+import { InputChangeResuld, ProductItem, ResponseError, ValidData} from './types';
 import { cloneTemplate, ensureElement } from './utils/utils';
 import { PageView } from './components/view/PageView';
 import { Modal } from './components/view/Modal';
@@ -186,9 +186,9 @@ eventEmitter.on('contacts:submit',()=>{
             modelData.clearOrder()
             order.activeBtnDisabled('cash')
             order.activeBtnDisabled('online')
-            modelData.getProductItemInBasket(modelData.basket.items)
+            modelData.addBasketInOrder(modelData.basket.items)
         }
-    }).catch((err)=>{
+    }).catch((err:ResponseError)=>{
         console.error('Ошибка оплаты заказа' + err)
     })
 })

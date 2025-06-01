@@ -1,4 +1,4 @@
-import { Action, IEvents, ProductItem } from "../../types"
+import { Action, ProductItem } from "../../types"
 import { ensureElement } from "../../utils/utils"
 import { Component } from "../base/Component"
 

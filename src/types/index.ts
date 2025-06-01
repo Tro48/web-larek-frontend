@@ -7,7 +7,7 @@ export type ApiPostMethods = 'POST' | 'PUT' | 'DELETE';
 
 export type ProductItem = {
     id: string,
-    category: Category,
+    category: string,
     title: string,
     description: string,
     image: string,
@@ -33,38 +33,35 @@ export type Order = {
 }
 
 export type BasketData = Pick<Order, 'items'| 'total'>
-
 export type PaymentType = 'online' | 'cash'
-type Category = 'софт-скил' | 'другое' | 'дополнительное' | 'кнопка' | 'хард-скил'
-export type ProductItemInBasket = Pick<ProductItem, 'title' | 'price' | 'id'>
 export type InputChangeResuld = {
     field:string,
     value:string
 }
 export type ValidData = {
-    valid:validResult,
+    valid:ValidResult,
     input: string
 }
-export type validResult = {
-    contactsValid: contactsValid,
-    orderValid:orderValid
-}
-export type contactsValid = {
-    emailErrorMessage?: string
-    phoneErrorMessare?: string,
-    validResult:boolean
-}
-
-export type orderValid = {
-    addrresErrorMessage?: string
-    paymentErrorMessare?: string,
-    validResult:boolean
+export type ValidResult = {
+    contactsValid: {
+        emailErrorMessage?: string
+        phoneErrorMessare?: string,
+        validResult:boolean
+    },
+    orderValid: {
+        addrresErrorMessage?: string
+        paymentErrorMessare?: string,
+        validResult:boolean
+    }
 }
 export type Action = {
 	onClick: (evt: MouseEvent) => void
 }
 
-export type errorMessage = Pick<orderValid, 'addrresErrorMessage'| 'paymentErrorMessare'> | Pick<contactsValid, 'emailErrorMessage'| 'phoneErrorMessare'>
+export interface IModalData {
+    content: HTMLElement 
+}
+
 export interface IApi {
 	readonly baseUrl: string
 	get(uri: string): Promise<object>
@@ -80,29 +77,22 @@ export interface IApiProducts {
 export interface IModelData{
     set productsList(products:ProductItem[])
     get productsList():ProductItem[]
-    set order(order:Order)
-    get order():Order & BasketData
+    set addrres(addrres:string)
+    set paymentType(paymentType:string)
+    set email(email:string)
+    set phone(phone:string)
+    get order():Order
     get basket():BasketData
-    getProduct(id:string):ProductItem
-    removeProductInBasket(id:string):void
-    setPaymentData(payment:string, address: string):void
-    setOrderFormData(email:string, phone:string):void
-    validPaymentForm():boolean
-    validOrderForm():boolean
+    setProductInBasket(product:ProductItem):void
+    addBasketInOrder(ids:string[]):void
+    removeProductInBasket(product:ProductItem):void
+    getValidateProductInBasket(id:string):boolean
+    getValidResult(validResult:ValidResult):ValidResult
+    validForm():ValidResult
+    changedData(input:string):void
     clearOrder():void
-    calculateTotal():number
 }
 
-export interface ICard {
-    cardData: ProductItem,
-    buttonText?: 'Купить' | 'В корзину'
-}
-
-export interface IBasket {
-    items: ProductItemInBasket[],
-    total: number,
-    buttonActive: boolean
-}
 
 export type EventName = string | RegExp;
 export type Subscriber = Function;
@@ -115,8 +105,4 @@ export interface IEvents {
     on<T extends object>(event: EventName, callback: (data: T) => void): void;
     emit<T extends object>(event: string, data?: T): void;
     trigger<T extends object>(event: string, context?: Partial<T>): (data: T) => void;
-}
-
-export interface IModalData {
-    content: HTMLElement;
 }
