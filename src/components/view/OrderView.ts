@@ -60,7 +60,8 @@ export class OrderView extends Form<Order> {
 	private changedPaymentFormData(paymentType:PaymentType){
 		this.activeBtn = paymentType
 		this._eventEmiter.emit('orderTypePyment:changed', {
-			payment: paymentType,
+			field: 'payment',
+			value: paymentType
 		})
 	}
 

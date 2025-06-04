@@ -1,23 +1,14 @@
-import {IEvents, IModelData, Order, ProductItem, BasketData, ValidResult} from '../../types/index'
+import {IEvents, IModelData, Order, ProductItem, BasketData, ValidateError, DataInput} from '../../types/index'
 import { Model } from '../base/Model'
 
 export class ModelData extends Model<IModelData>{
     private _productsList: Map<string, ProductItem>
     private _order: Order
     private _basket: BasketData
-    private _validResult:ValidResult
 
     constructor(data:Partial<IModelData>,eventEmitter:IEvents){
         super(data,eventEmitter)
         this.clearOrder()
-        this._validResult = {
-            orderValid: {
-                validResult: false
-            },
-            contactsValid: {
-                validResult: false
-            }
-        }
     }
 
     set productsList(products:ProductItem[]){
@@ -26,22 +17,6 @@ export class ModelData extends Model<IModelData>{
     }
     get productsList():ProductItem[]{
         return Array.from(this._productsList.values())
-    }
-    set addrres(addrres:string){
-        this._order.address = addrres
-        this.changedData('addrres')
-    }
-    set paymentType(paymentType:string){
-        this._order.payment = paymentType
-        this.changedData('paymentType')
-    }
-    set email(email:string){
-        this._order.email = email
-        this.changedData('email')
-    }
-    set phone(phone:string){
-        this._order.phone = phone
-        this.changedData('phone')
     }
     get order():Order{return this._order}
     get basket():BasketData{return this._basket}
@@ -61,41 +36,21 @@ export class ModelData extends Model<IModelData>{
         this.addBasketInOrder(this._basket.items)
     }
     getValidateProductInBasket(id:string):boolean{
-        const result = this._basket.items.filter((basketid)=>{ return basketid === id})
+        const result = this._basket.items.filter((basketItemId)=>{ return basketItemId === id})
         return result.length? true : false
     }
-    private getValidResult(validResult:ValidResult):ValidResult{
-        if(!this._order.address){
-            validResult.orderValid.addrresErrorMessage = 'Не указан адрес доставки!'
-            validResult.orderValid.validResult = false
-        }else if(!this._order.payment.length){
-            validResult.orderValid.paymentErrorMessare = 'Не выбран способ оплаты!'
-            validResult.orderValid.validResult = false
-        }else{
-            validResult.orderValid.addrresErrorMessage = ''
-            validResult.orderValid.paymentErrorMessare = ''
-            validResult.orderValid.validResult = true
-        }
-
-        if(!this._order.email){
-            validResult.contactsValid.emailErrorMessage = 'Не указан Email!'
-            validResult.contactsValid.validResult = false
-        }else if(!this._order.phone){
-            validResult.contactsValid.phoneErrorMessare = 'Не указан телефон!'
-            validResult.contactsValid.validResult = false
-        }else{
-            validResult.contactsValid.emailErrorMessage = ''
-            validResult.contactsValid.phoneErrorMessare = ''
-            validResult.contactsValid.validResult = true
-        }
-        return validResult
+    setOrder(data:DataInput){
+        this._order[data.field] = data.value
+        this.emitChanges('order:changed')
     }
-    validForm():ValidResult{
-        this._validResult = this.getValidResult(this._validResult)
-        return this._validResult
-    }
-    private changedData(input:string):void{
-        this.emitChanges('input:changed', {valid:this.validForm(), input})
+    validateOrder():ValidateError{
+        const error:ValidateError = {
+        email: this._order.email? '' : 'Не указан Email.',
+        phone: this._order.phone? '' : 'Не указан телефон.',
+        address: this._order.address? '' : 'Не указан адрес доставки.',
+        payment: this._order.payment? '' : 'Не выбран способ оплаты.'
+        }
+        return error
     }
     clearOrder():void{
         this._basket = {

@@ -4,7 +4,7 @@ import { ModelData } from './components/model/ModelData';
 import { ApiProducts } from './components/model/ApiProducts';
 import { EventEmitter } from './components/base/events';
 import { CardView } from './components/view/CardView';
-import { InputChangeResuld, ProductItem, ResponseError, ValidData} from './types';
+import { DataInput, ProductItem, ResponseError} from './types';
 import { cloneTemplate, ensureElement } from './utils/utils';
 import { PageView } from './components/view/PageView';
 import { Modal } from './components/view/Modal';
@@ -113,69 +113,34 @@ eventEmitter.on('modal:open', ()=>{pageView.pageLock = true})
 eventEmitter.on('modal:close', ()=>{pageView.pageLock = false})
 
 eventEmitter.on(`basketSubmit:click`, ()=>{
-    const orderData = {
+    modal.render({content: order.render({
         address: modelData.order.address,
-        valid: modelData.validForm().orderValid.validResult,
+        valid: (modelData.validateOrder().address.length + modelData.validateOrder().payment.length) === 0? true : false,
         errors: ''
-    }
-    modal.render({content: order.render(orderData)})
+    })})
 })
 
 eventEmitter.on('order:submit',()=>{
-    const contactsData = {
+    modal.render({content: contacts.render({
         email: modelData.order.email,
         phone: modelData.order.phone,
-        valid: modelData.validForm().contactsValid.validResult,
+        valid: (modelData.validateOrder().email.length + modelData.validateOrder().phone.length) === 0? true : false,
         errors: ''
-    }
-    modal.render({content: contacts.render(contactsData)})
+    })})
 })
 
-eventEmitter.on('orderTypePyment:changed', (paymentObj)=>{
-    modelData.paymentType = Object.values(paymentObj)[0]
-})
+eventEmitter.on<DataInput>('orderTypePyment:changed', (paymentData)=>{modelData.setOrder(paymentData)})
+eventEmitter.on<DataInput>(/^(order|contacts).*change$/,(data)=>{modelData.setOrder(data)})
 
-eventEmitter.on<InputChangeResuld>(/^(order|contacts).*change$/,(data)=>{
-    if(data.field === 'address'){
-        modelData.addrres = data.value
-    }else if(data.field === 'phone'){
-        modelData.phone = data.value
-    }else if(data.field === 'email'){
-        modelData.email = data.value
-    }
-})
-
-eventEmitter.on<ValidData>('input:changed', (validData)=>{
-    if(validData.input === 'paymentType' || validData.input === 'addrres'){
-        if(!validData.valid.orderValid.validResult){
-            Object.values(validData.valid.orderValid).forEach((validItem)=>{
-                if(typeof validItem === 'string' && validItem.length){
-                    modal.render({content: order.render({valid: validData.valid.orderValid.validResult,
-                        errors: validItem
-                    })})
-                }
-            })
-        }else{
-            modal.render({content: order.render({valid: validData.valid.orderValid.validResult,
-                errors: ''
-            })})
-        }
-        
-    }else if(validData.input === 'email' || validData.input === 'phone'){
-        if(!validData.valid.contactsValid.validResult){
-            Object.values(validData.valid.contactsValid).forEach((validItem)=>{
-                if(typeof validItem === 'string' && validItem.length){
-                    modal.render({content: contacts.render({valid: validData.valid.contactsValid.validResult,
-                        errors: validItem
-                    })})
-                }
-            })
-        }else{
-            modal.render({content: contacts.render({valid: validData.valid.contactsValid.validResult,
-                errors: ''
-            })})
-        }
-    }
+eventEmitter.on('order:changed', ()=>{
+    const validateErrorData = modelData.validateOrder()
+    order.render({
+        valid: (validateErrorData.address.length + validateErrorData.payment.length) === 0? true : false, 
+        errors: [validateErrorData.address, validateErrorData.payment].join(' ')})
+    contacts.render({
+        valid: (validateErrorData.email.length + validateErrorData.phone.length) === 0? true : false,
+        errors: [validateErrorData.email, validateErrorData.phone].join(' ')
+    })
 })
 
 eventEmitter.on('contacts:submit',()=>{

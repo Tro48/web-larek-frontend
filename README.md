@@ -99,7 +99,7 @@ yarn build
 - `order:submit` — Клик по кнопке `Далее` в форме мыбора типа оплаты
 - `contacts:submit` — Клик по кнопке `Оплатить` в форме ввода контактов покупателя
 - `success:close` — Клик по кнопке `За новыми покупками!` в окне удачного заказа
-- `input:changed` — Обновились данные ошибок валидации в полях ввода
+- `order:changed` — Обновились данные клиента в поле `_order`
 ---
 ### `Component`
 
@@ -189,7 +189,6 @@ constructor(baseUrl:string){
 private _productsList: Map<string, ProductItem> // содержит список товаров
 private _order: Order // содержит данные заказа
 private _basket: BasketData // содержит данные корзины
-private _validResult:ValidResult // содержит данные результата валидации форм
 ```
 #### Конструктор:
 Принимает объект с данными и экземпляр класса `eventEmitter`. Создаёт пустые данные для корзины и дефолтные данные для валидации форм
@@ -197,14 +196,6 @@ private _validResult:ValidResult // содержит данные результ
 constructor(data:Partial<IModelData>,eventEmitter:IEvents){
         super(data,eventEmitter)
         this.clearOrder()
-        this._validResult = {
-            orderValid: {
-                validResult: false
-            },
-            contactsValid: {
-                validResult: false
-            }
-        }
     }
 ```
 
@@ -212,19 +203,15 @@ constructor(data:Partial<IModelData>,eventEmitter:IEvents){
 
  - `set productsList(products:ProductItem[])` — сеттер для сохранения списка товаров в поле `_productsList`
  - `get productsList():ProductItem[]` — геттер для получения списка товаров из поля `_productsList`
- - `set addrres(addrres:string)` — сеттер для сохранения адреса покупателя в поле `_order`
- - `set paymentType(paymentType:string)` — сеттер для сохранения типа оплаты в поле `_order`
- - `set email(email:string)` — сеттер для сохранения почты покупателя в поле `_order`
- - `set phone(phone:string)` — сеттер для сохранения телефона покупателя в поле `_order`
  - `get order():Order` — геттер для получения данных заказа из поля `_order`
  - `get basket():BasketData` — получить список id товаров и их сумму
+ - `setOrder(data:DataInput):void` — метод для изменения данных поля `_order`
  - `setProductInBasket(product:ProductItem):void` — метод для добавления товара в корзину
  - `addBasketInOrder(ids:string[]):void` — метод для добавления данных из корзины в поле `_order`
  - `removeProductInBasket(product:ProductItem):void` — удаление товара из корзины
  - `getValidateProductInBasket(id:string):boolean` — метод для проверки наличия товара в корзине
  - `getValidResult(validResult:ValidResult):ValidResult` — приватный метод для проверки полей форм на наличие данных
- - `validForm():ValidResult` — метод возвращает результат валидации форм
- - `changedData(input:string):void` — приватный метод для создания события `input:changed`
+ - `validateOrder():ValidateError` — метод возвращает объект с текстом ошибок
  - `clearOrder():void` — очистка корзины и заказа от всех данных
 
 
@@ -466,7 +453,7 @@ constructor(container:HTMLElement, action?:Action){
  ```
 
  #### Конструктор:
-Конструктор принимает HTMLElement млдалки и событие типа `Action`.
+Конструктор принимает HTMLElement модалки и событие типа `Action`.
 Далее с помощью утилиты `ensureElement` производится поиск необходимых элементов по классу и запись в соответствующие поля.
 ```
 	constructor(container: HTMLElement, action:Action) {
@@ -553,34 +540,23 @@ type BasketData = {
 }
 ```
 
-#### Тип `InputChangeResuld`:
+#### Тип `DataInput`:
 
 ```
-type InputChangeResuld = {
-    field:string, // имя поля ввода
-    value:string // данные поля ввода
+type DataInput = {
+    field: 'phone' | 'email' | 'address' | 'payment' // имя поля формы в котором происходили изменения
+    value: string // данные из поля формы
 }
 ```
 
-#### Типы `ValidData` и `ValidResult`:
+#### Типы `ValidateError`:
 
 ```
-type ValidData = {
-    valid:ValidResult, // содержит результат валидации форм
-    input: string // имя поля ввода или кнопки выбора типа оплаты
-}
-
-type ValidResult = {
-    contactsValid: {
-        emailErrorMessage?: string // текст ошибки при пустом поле email
-        phoneErrorMessare?: string, // текст ошибки при пустом поле phone
-        validResult:boolean // результат валидации формы контактов
-    },
-    orderValid: {
-        addrresErrorMessage?: string // текст ошибки при пустом поле addrres
-        paymentErrorMessare?: string, // текст ошибки при пустом поле payment
-        validResult:boolean // результат валидации формы заказа
-    }
+type ValidateError = {
+    email: string // сообщение об ошибке поля ввода email или пустая строка если ошибка отсудствует
+    phone: string // сообщение об ошибке поля ввода phone или пустая строка если ошибка отсудствует
+    address: string // сообщение об ошибке поля ввода address или пустая строка если ошибка отсудствует
+    payment: string // сообщение об ошибке если не выбран способ оплаты или пустая строка если ошибка отсудствует
 }
 ```
 

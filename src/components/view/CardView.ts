@@ -54,11 +54,7 @@ export class CardView extends Component<ProductItem>{
         }
     }
     set price(price:number|null){
-        if(price === null){
-            this.setText(this._cardPrice, `Бесценно`)
-        }else{
-            this.setText(this._cardPrice, `${price} синапсов`)
-        }
+        this.setText(this._cardPrice, price === null? `Бесценно` : `${price} синапсов`)
     }
     set description(description:string){
         if(this._cardDescription){

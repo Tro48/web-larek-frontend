@@ -34,28 +34,21 @@ export type Order = {
 
 export type BasketData = Pick<Order, 'items'| 'total'>
 export type PaymentType = 'online' | 'cash'
-export type InputChangeResuld = {
-    field:string,
-    value:string
-}
-export type ValidData = {
-    valid:ValidResult,
-    input: string
-}
-export type ValidResult = {
-    contactsValid: {
-        emailErrorMessage?: string
-        phoneErrorMessare?: string,
-        validResult:boolean
-    },
-    orderValid: {
-        addrresErrorMessage?: string
-        paymentErrorMessare?: string,
-        validResult:boolean
-    }
-}
+
 export type Action = {
 	onClick: (evt: MouseEvent) => void
+}
+
+export type ValidateError = {
+    email: string
+    phone: string
+    address: string
+    payment: string
+}
+
+export type DataInput = {
+    field: 'phone' | 'email' | 'address' | 'payment'
+    value: string
 }
 
 export interface IModalData {
@@ -77,22 +70,16 @@ export interface IApiProducts {
 export interface IModelData{
     set productsList(products:ProductItem[])
     get productsList():ProductItem[]
-    set addrres(addrres:string)
-    set paymentType(paymentType:string)
-    set email(email:string)
-    set phone(phone:string)
     get order():Order
     get basket():BasketData
+    setOrder(data:DataInput):void
     setProductInBasket(product:ProductItem):void
     addBasketInOrder(ids:string[]):void
     removeProductInBasket(product:ProductItem):void
     getValidateProductInBasket(id:string):boolean
-    getValidResult(validResult:ValidResult):ValidResult
-    validForm():ValidResult
-    changedData(input:string):void
+    validateOrder():ValidateError
     clearOrder():void
 }
-
 
 export type EventName = string | RegExp;
 export type Subscriber = Function;
